@@ -1,7 +1,10 @@
 # Tizen 4 / 5.5 root: a path around the Node 4.4 keygen block (design proposal, untested)
 
-**Status: proposal only. Not implemented, not tested on any TV. Written for the
-GU55TU8079 (Tizen 5.5) compatibility gap and anyone else on Tizen 4 or 5.5.**
+**Status: proposal only. Not implemented. Written for the GU55TU8079 (Tizen
+5.5) compatibility gap and anyone else on Tizen 4 or 5.5. See "Hardware
+finding" below: open question #3 (does sdbd accept external connections on
+this OS generation at all) has an early negative data point on a real
+GU55TU8079.**
 
 ## The blocker
 
@@ -103,6 +106,40 @@ whether `sdb shell which openssl` (or an equivalent one-off probe) succeeds, and
 whether `.NET` is reachable at all on that firmware. Both are five-minute checks
 that would confirm or rule out this design before any code is written against
 it.
+
+## Hardware finding (2026-12-13, GU55TU8079UXZG, firmware T-NKLDEUC-2743.0)
+
+Tried against the device this doc was written for, from a PC with Developer
+Mode's Host PC IP correctly matching the PC's real LAN address (confirmed with
+`ipconfig getifaddr`), port open (`nc -zv` succeeds on both the native sdbd port
+26101 and Vetro's own tunnel port 26201), and no "allow this computer" prompt
+appearing on the TV: `sdb connect <tv-ip>:26101` and `:26201` both fail at the
+protocol level with `error: failed to connect to remote target`, using the sdb
+binary bundled with Tizen Studio 6.1.
+
+This is not unique to this TV or this Vetro build: the identical error and
+symptoms (TCP reachable, Developer Mode on, correct Host PC IP, reboot done,
+still "failed to connect to remote target") are reported, unresolved, on
+Samsung's own developer forum —
+[one report](https://forum.developer.samsung.com/t/sdb-connect-error-failed-to-connect-to-remote-target-ip/40452)
+got no working fix, only a redirect to Samsung's seller support channel, and a
+[second report on a QN65QN90D](https://forum.developer.samsung.com/t/unable-to-connect-via-sdb-on-qn65qn90dafxza-with-developer-mode-enable/39639)
+describes the same failure on a different, much newer model. That suggests the
+cause is either a protocol-version mismatch between modern sdb clients and
+certain sdbd builds, or a firmware/region-dependent restriction on SDB sideload
+— not something specific to Tizen 5.5, and not something this one device rules
+in or out on its own.
+
+This doesn't invalidate the design above (the vddebugmenu and sdb-archive
+backends elsewhere in this repo clearly do get a working SDB connection on
+other TVs), but it does mean: **before writing the real patch, getting `sdb
+connect` to work at all on a given Tizen 4/5.5 unit is its own unresolved
+prerequisite**, separate from the keygen workaround. Worth trying on this
+device next: an older sdb/Tizen-Studio release (closer in age to 2020-era
+firmware) in case this is a protocol-version issue, and comparing against
+`rooting/service/sdb.js`'s own handshake implementation (which this repo's
+*existing* Tizen 6+ backends use successfully) to see whether it tolerates
+something the standalone sdb client does not.
 
 ## Why this is a proposal, not a PR with code
 
